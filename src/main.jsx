@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import photoUrl from '../public-photo.jpg';
+import videoUrl from '../public-video.mp4?url';
 import songUrl from '../public-song.mpeg?url';
 import './style.css';
 
@@ -79,6 +80,7 @@ function App() {
   const bgCanvasRef = useRef(null);
   const cardRef = useRef(null);
   const audioRef = useRef(null);
+  const videoRef = useRef(null);
   const pointerRef = useRef({ x: 0, y: 0, active: false });
   const ripplesRef = useRef([]);
   const heartsRef = useRef([]);
@@ -114,12 +116,19 @@ function App() {
   const [isHolding, setIsHolding] = useState(false);
   const [isHoveringPhoto, setIsHoveringPhoto] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('both'); // 'both' | 'photo' | 'video'
+  const [videoMain, setVideoMain] = useState(false);
 
   const handleOpenGift = () => {
     if (opened) return;
     setOpened(true);
     setRunId((n) => n + 1);
     playAudio();
+    videoRef.current?.play().catch(() => {});
+  };
+
+  const cycleViewMode = () => {
+    setViewMode((prev) => (prev === 'both' ? 'photo' : prev === 'photo' ? 'video' : 'both'));
   };
 
   const cycleMood = () => {
@@ -833,7 +842,7 @@ function App() {
         <div
           key={runId}
           ref={cardRef}
-          className={`gallery-frame ${isHolding ? 'holding' : ''} ${
+          className={`dual-stage mode-${viewMode} ${isHolding ? 'holding' : ''} ${
             isHoveringPhoto ? 'hovered' : ''
           }`}
           onPointerEnter={() => {
@@ -852,20 +861,60 @@ function App() {
             setIsHoveringPhoto(false);
           }}
         >
-          <div className="portrait-mat">
-            <img
-              src={photoUrl}
-              alt="Portrait"
-              className="portrait-img"
-              style={{ filter: MOODS[moodIndex].filter }}
-            />
-            <div className="hover-spotlight" />
-            <div className="hover-badge">♥ Feel the Moment</div>
-            <div className="shutter shutter-1" />
-            <div className="shutter shutter-2" />
-            <div className="shutter shutter-3" />
-            <div className="glass-highlight" />
-          </div>
+          {(viewMode === 'both' || viewMode === 'photo') && (
+            <div
+              className={`gallery-frame ${
+                viewMode === 'both' && videoMain ? 'pip-frame' : 'main-frame'
+              }`}
+              onClick={() => {
+                if (viewMode === 'both' && videoMain) setVideoMain(false);
+              }}
+            >
+              <div className="portrait-mat">
+                <img
+                  src={photoUrl}
+                  alt="Portrait"
+                  className="portrait-img"
+                  style={{ filter: MOODS[moodIndex].filter }}
+                />
+                <div className="hover-spotlight" />
+                <div className="hover-badge">♥ Feel the Moment</div>
+                <div className="shutter shutter-1" />
+                <div className="shutter shutter-2" />
+                <div className="shutter shutter-3" />
+                <div className="glass-highlight" />
+              </div>
+            </div>
+          )}
+
+          {(viewMode === 'both' || viewMode === 'video') && (
+            <div
+              className={`gallery-frame ${
+                viewMode === 'both' && !videoMain ? 'pip-frame' : 'main-frame'
+              }`}
+              onClick={() => {
+                if (viewMode === 'both' && !videoMain) setVideoMain(true);
+              }}
+            >
+              <div className="portrait-mat">
+                <video
+                  ref={videoRef}
+                  src={videoUrl}
+                  className="portrait-img"
+                  style={{ filter: MOODS[moodIndex].filter }}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                />
+                <div className="hover-spotlight" />
+                <div className="shutter shutter-1" />
+                <div className="shutter shutter-2" />
+                <div className="shutter shutter-3" />
+                <div className="glass-highlight" />
+              </div>
+            </div>
+          )}
         </div>
 
         <div className={`poetic-caption ${captionState.text ? 'visible' : ''}`}>
@@ -906,6 +955,9 @@ function App() {
 
       {moreOpen && (
         <div className="mobile-drawer" onClick={(e) => e.stopPropagation()}>
+          <button className="drawer-btn" onClick={cycleViewMode}>
+            View: {viewMode === 'both' ? 'Photo + Video' : viewMode === 'photo' ? 'Photo Only' : 'Video Only'}
+          </button>
           <button className="drawer-btn" onClick={cycleMood}>
             Mood: {MOODS[moodIndex].name}
           </button>
@@ -967,6 +1019,9 @@ function App() {
           ↻
         </button>
 
+        <button className="dock-btn desktop-only" onClick={cycleViewMode} title="Switch Photo / Video / Both">
+          {viewMode === 'both' ? 'Photo + Video' : viewMode === 'photo' ? 'Photo' : 'Video'}
+        </button>
         <button className="dock-btn desktop-only" onClick={cycleMood} title="Switch Mood (C)">
           {MOODS[moodIndex].name}
         </button>
